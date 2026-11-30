@@ -7,7 +7,7 @@ PowerPoint, Keynote, Zoom, Teams, any desktop app, even fullscreen.
 
 ## Requirements
 
-- **Node.js** (free) — https://nodejs.org  (choose the LTS version)
+- **Node.js** (free) - https://nodejs.org  (choose the LTS version)
 - Windows 10 or 11
 
 ---
