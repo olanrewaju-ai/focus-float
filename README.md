@@ -1,4 +1,4 @@
-# Focus Float — Always-on-top Pomodoro Timer
+# Focus Float - Always-on-top Pomodoro Timer
 
 A floating Pomodoro timer that stays **above all windows** —
 PowerPoint, Keynote, Zoom, Teams, any desktop app, even fullscreen.
