@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'"/>
+<style>
+/* ── Reset ─────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 220px; height: 320px;
+  background: transparent; overflow: hidden;
+  user-select: none; -webkit-user-select: none;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+/* ── Shell ──────────────────────────────────────────────────────────────── */
+.shell {
+  width: 220px; height: 320px;
+  background: rgba(13, 13, 11, 0.94);
+  border: 1px solid rgba(255,255,255,0.11);
+  border-radius: 16px;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.65), 0 2px 8px rgba(0,0,0,0.5),
+              inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.shell.mini { width: 170px; height: 52px; border-radius: 26px; }
+.shell.mini .full-ui  { display: none; }
+.shell.mini .mini-bar { display: flex; }
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 10px 0; cursor: grab; flex-shrink: 0;
+}
+.header:active { cursor: grabbing; }
+.tabs { display: flex; gap: 3px; }
+.tab {
+  font-size: 9px; letter-spacing: .07em; text-transform: uppercase;
+  padding: 3px 7px; border-radius: 6px; border: 1px solid transparent;
+  background: none; color: rgba(255,255,255,0.32); cursor: pointer;
+  transition: all .15s; font-family: inherit; white-space: nowrap;
+  max-width: 58px; overflow: hidden; text-overflow: ellipsis;
+}
+.tab.active {
+  color: rgba(255,255,255,0.88);
+  border-color: rgba(255,255,255,0.16);
+  background: rgba(255,255,255,0.08);
+}
+.tab:hover:not(.active) { color: rgba(255,255,255,0.55); }
+.wbtns { display: flex; gap: 2px; flex-shrink: 0; }
+.wbtn {
+  width: 20px; height: 20px; font-size: 13px; line-height: 1;
+  border: none; background: none; color: rgba(255,255,255,0.28);
+  cursor: pointer; border-radius: 5px;
+  display: flex; align-items: center; justify-content: center;
+  transition: color .15s, background .15s;
+}
+.wbtn:hover { color: #fff; background: rgba(255,255,255,0.1); }
+.wbtn svg { display: block; }
+
+/* ── Company strip ───────────────────────────────────────────────────────── */
+.company-strip {
+  text-align: center; font-size: 8.5px; letter-spacing: .13em;
+  text-transform: uppercase; color: rgba(255,255,255,0.22);
+  padding: 4px 12px 0; min-height: 14px; flex-shrink: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ── Ring ───────────────────────────────────────────────────────────────── */
+.ring-area {
+  flex: 1; display: flex; justify-content: center; align-items: center;
+  position: relative; padding: 4px 0 0;
+}
+.ring-fg { stroke: #1D9E75; transition: stroke-dashoffset .95s linear, stroke .4s; }
+.ring-fg.brk { stroke: #BA7517; }
+.ring-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; padding: 0 20px;
+}
+#digits {
+  font-size: 36px; font-weight: 200; letter-spacing: -.03em; color: #fff;
+  font-variant-numeric: tabular-nums; font-family: 'Courier New', monospace;
+  line-height: 1; transition: color .4s; white-space: nowrap;
+  text-align: center; width: 100%;
+}
+.is-urgent #digits { color: #F0997B; }
+.is-urgent .ring-fg { stroke: #D85A30 !important; }
+#mode-label {
+  font-size: 9px; letter-spacing: .12em; text-transform: uppercase;
+  color: rgba(255,255,255,0.38); white-space: nowrap;
+}
+
+/* ── Controls ───────────────────────────────────────────────────────────── */
+.controls {
+  display: flex; align-items: center; justify-content: center;
+  gap: 10px; padding: 4px 0 10px; flex-shrink: 0;
+}
+.ctrl {
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(255,255,255,0.13); border-radius: 50%;
+  background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.65);
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.ctrl:hover { background: rgba(255,255,255,0.15); color: #fff; }
+.ctrl.main { width: 46px; height: 46px; border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.09); }
+.ctrl.sm   { width: 32px; height: 32px; }
+.ctrl svg  { display: block; }
+
+/* ── Dots ───────────────────────────────────────────────────────────────── */
+.dots {
+  display: flex; align-items: center; justify-content: center;
+  gap: 5px; padding: 0 0 13px; flex-shrink: 0;
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.12); transition: background .35s; }
+.dot.done { background: #1D9E75; }
+.pomo-lbl { font-size: 9px; color: rgba(255,255,255,0.3); margin-left: 5px; font-variant-numeric: tabular-nums; }
+
+/* ── Mini pill ──────────────────────────────────────────────────────────── */
+.mini-bar {
+  display: none; align-items: center; justify-content: space-between;
+  padding: 0 12px; width: 170px; height: 52px; cursor: grab;
+}
+.mini-bar:active { cursor: grabbing; }
+.mini-left { display: flex; align-items: center; gap: 8px; }
+.mini-dot { width: 8px; height: 8px; border-radius: 50%; background: #1D9E75; flex-shrink: 0; }
+.mini-dot.brk { background: #BA7517; }
+#mini-digits {
+  font-size: 20px; font-weight: 300; letter-spacing: -.02em; color: #fff;
+  font-family: 'Courier New', monospace; font-variant-numeric: tabular-nums;
+}
+.mini-btn {
+  background: none; border: none; color: rgba(255,255,255,0.3);
+  cursor: pointer; font-size: 15px;
+  display: flex; align-items: center; justify-content: center; transition: color .15s;
+}
+.mini-btn:hover { color: #fff; }
+
+/* ── Settings panel ─────────────────────────────────────────────────────── */
+.settings-panel {
+  display: none; flex-direction: column; height: 320px; overflow: hidden;
+}
+.settings-panel.visible { display: flex; }
+.settings-hdr {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 12px 10px; cursor: grab; flex-shrink: 0;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+.settings-hdr:active { cursor: grabbing; }
+.back-btn {
+  width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.13);
+  background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.5);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; transition: all .15s; flex-shrink: 0;
+}
+.back-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+.settings-title { font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.75); flex: 1; }
+.settings-body { flex: 1; overflow-y: auto; padding: 10px 12px 12px; }
+.settings-body::-webkit-scrollbar { width: 3px; }
+.settings-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+.s-section { margin-bottom: 10px; }
+.s-label {
+  font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase;
+  color: rgba(255,255,255,0.3); margin-bottom: 7px; display: block;
+}
+.s-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.s-row-label { font-size: 10px; color: rgba(255,255,255,0.4); width: 34px; flex-shrink: 0; }
+.s-input {
+  flex: 1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 7px; color: #fff; font-family: 'Segoe UI', sans-serif;
+  font-size: 11px; padding: 5px 8px; outline: none; transition: border-color .15s; min-width: 0;
+}
+.s-input:focus { border-color: rgba(29,158,117,0.7); background: rgba(255,255,255,0.09); }
+.s-input.num { width: 44px; flex: none; text-align: center; font-family: 'Courier New', monospace; font-size: 12px; }
+.s-min { font-size: 9px; color: rgba(255,255,255,0.25); flex-shrink: 0; }
+.s-divider { height: 1px; background: rgba(255,255,255,0.07); margin: 8px 0; }
+.vol-row { display: flex; align-items: center; gap: 6px; }
+.vol-slider {
+  flex: 1; height: 3px; cursor: pointer; accent-color: #1D9E75;
+  outline: none; border: none;
+}
+.vol-pct { font-size: 10px; color: rgba(255,255,255,0.4); width: 28px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.save-btn {
+  width: 100%; padding: 8px; border-radius: 9px; border: none;
+  background: #1D9E75; color: #fff; font-family: 'Segoe UI', sans-serif;
+  font-size: 12px; font-weight: 500; cursor: pointer; transition: background .15s; margin-top: 4px;
+}
+.save-btn:hover { background: #17835f; }
+.preview-btn {
+  display: block; width: 100%; margin-top: 7px; padding: 5px;
+  background: none; border: 1px solid rgba(255,255,255,0.1); border-radius: 7px;
+  color: rgba(255,255,255,0.35); font-family: 'Segoe UI', sans-serif;
+  font-size: 10px; cursor: pointer; transition: all .15s; letter-spacing: .04em;
+}
+.preview-btn:hover { color: rgba(255,255,255,0.8); border-color: rgba(255,255,255,0.25); }
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+
+  <!-- ══ MINI PILL ══════════════════════════════════════════════════════ -->
+  <div class="mini-bar" id="mini-bar">
+    <div class="mini-left">
+      <div class="mini-dot" id="mini-dot"></div>
+      <span id="mini-digits">25:00</span>
+    </div>
+    <button class="mini-btn" id="btn-expand" title="Expand">⊞</button>
+  </div>
+
+  <!-- ══ FULL UI ════════════════════════════════════════════════════════ -->
+  <div class="full-ui" id="full-ui">
+    <div class="header" id="drag-handle">
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-mode="focus">Focus</button>
+        <button class="tab"        data-mode="short">Short</button>
+        <button class="tab"        data-mode="long">Long</button>
+      </div>
+      <div class="wbtns">
+        <button class="wbtn" id="btn-settings" title="Settings">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+        <button class="wbtn" id="btn-min" title="Minimise">−</button>
+        <button class="wbtn" id="btn-close" title="Hide (Ctrl+Shift+H)">×</button>
+      </div>
+    </div>
+
+    <div class="company-strip" id="company-strip"></div>
+
+    <div class="ring-area">
+      <svg width="152" height="152" viewBox="0 0 152 152" style="transform:rotate(-90deg)" aria-hidden="true">
+        <circle cx="76" cy="76" r="65" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="8"/>
+        <circle class="ring-fg" id="ring" cx="76" cy="76" r="65"
+          fill="none" stroke-width="8" stroke-linecap="round"
+          stroke-dasharray="408.4" stroke-dashoffset="0"/>
+      </svg>
+      <div class="ring-center">
+        <span id="digits">25:00</span>
+        <span id="mode-label">Focus</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl sm" id="btn-reset" title="Reset">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+        </svg>
+      </button>
+      <button class="ctrl main" id="btn-play" title="Play / Pause (Ctrl+Shift+Space)">
+        <svg id="play-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+          <polygon points="6 3 20 12 6 21 6 3"/>
+        </svg>
+      </button>
+      <button class="ctrl sm" id="btn-skip" title="Skip">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="dots" id="dots"></div>
+  </div>
+
+  <!-- ══ SETTINGS PANEL ════════════════════════════════════════════════ -->
+  <div class="settings-panel" id="settings-panel">
+    <div class="settings-hdr" id="settings-drag">
+      <button class="back-btn" id="btn-back">‹</button>
+      <span class="settings-title">Settings</span>
+    </div>
+    <div class="settings-body">
+
+      <div class="s-section">
+        <span class="s-label">Company / Team name</span>
+        <input class="s-input" id="s-company" type="text" placeholder="e.g. Acme Corp" maxlength="30"/>
+      </div>
+
+      <div class="s-divider"></div>
+
+      <div class="s-section">
+        <span class="s-label">Session modes — name &amp; duration</span>
+        <div class="s-row">
+          <span class="s-row-label">Mode 1</span>
+          <input class="s-input"     id="s-name-focus" type="text"   placeholder="Focus" maxlength="12"/>
+          <input class="s-input num" id="s-time-focus" type="number" min="1" max="99" value="25"/>
+          <span class="s-min">min</span>
+        </div>
+        <div class="s-row">
+          <span class="s-row-label">Mode 2</span>
+          <input class="s-input"     id="s-name-short" type="text"   placeholder="Short" maxlength="12"/>
+          <input class="s-input num" id="s-time-short" type="number" min="1" max="99" value="5"/>
+          <span class="s-min">min</span>
+        </div>
+        <div class="s-row">
+          <span class="s-row-label">Mode 3</span>
+          <input class="s-input"     id="s-name-long"  type="text"   placeholder="Long"  maxlength="12"/>
+          <input class="s-input num" id="s-time-long"  type="number" min="1" max="99" value="15"/>
+          <span class="s-min">min</span>
+        </div>
+      </div>
+
+      <div class="s-divider"></div>
+
+      <div class="s-section">
+        <span class="s-label">Chime volume</span>
+        <div class="vol-row">
+          <span style="font-size:12px">🔇</span>
+          <input type="range" id="s-volume" class="vol-slider" min="0" max="100" value="70"/>
+          <span style="font-size:12px">🔔</span>
+          <span class="vol-pct" id="vol-label">70%</span>
+        </div>
+      </div>
+
+      <button class="save-btn" id="btn-save">Save</button>
+      <button class="preview-btn" id="btn-test-chime">▶ preview chime</button>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Settings ──────────────────────────────────────────────────────────────
+const DEFAULTS = {
+  company: '',
+  names:   { focus: 'Focus', short: 'Short', long: 'Long' },
+  times:   { focus: 25, short: 5, long: 15 },
+  volume:  0.7,
+};
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem('ff-settings');
+    if (!raw) return { ...DEFAULTS, names: { ...DEFAULTS.names }, times: { ...DEFAULTS.times } };
+    const parsed = JSON.parse(raw);
+    return {
+      company: parsed.company ?? DEFAULTS.company,
+      names:   { ...DEFAULTS.names,  ...(parsed.names  || {}) },
+      times:   { ...DEFAULTS.times,  ...(parsed.times  || {}) },
+      volume:  parsed.volume  ?? DEFAULTS.volume,
+    };
+  } catch { return { ...DEFAULTS, names: { ...DEFAULTS.names }, times: { ...DEFAULTS.times } }; }
+}
+
+function saveSettings(s) {
+  localStorage.setItem('ff-settings', JSON.stringify(s));
+}
+
+let cfg = loadSettings();
+
+// ── Chime ─────────────────────────────────────────────────────────────────
+let audioCtx = null;
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new AudioContext();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playChime(vol) {
+  if (!vol || vol <= 0) return;
+  const ctx  = getAudioCtx();
+  const master = ctx.createGain();
+  master.connect(ctx.destination);
+
+  [
+    { freq: 523.25, t: 0.00 },
+    { freq: 659.25, t: 0.20 },
+    { freq: 783.99, t: 0.40 },
+  ].forEach(({ freq, t }) => {
+    const osc  = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const env  = ctx.createGain();
+    const mix  = ctx.createGain();
+
+    osc.type  = 'sine'; osc.frequency.value  = freq;
+    osc2.type = 'sine'; osc2.frequency.value = freq * 2;
+    mix.gain.value = 0.15;
+
+    osc.connect(env);
+    osc2.connect(mix); mix.connect(env);
+    env.connect(master);
+
+    const t0 = ctx.currentTime + t;
+    env.gain.setValueAtTime(0, t0);
+    env.gain.linearRampToValueAtTime(vol, t0 + 0.02);
+    env.gain.exponentialRampToValueAtTime(0.001, t0 + 1.6);
+
+    osc.start(t0);  osc.stop(t0 + 1.6);
+    osc2.start(t0); osc2.stop(t0 + 1.6);
+  });
+}
+
+// ── Timer state ───────────────────────────────────────────────────────────
+const CIRC = 408.4;
+let mode      = 'focus';
+let remaining = cfg.times.focus * 60;
+let total     = cfg.times.focus * 60;
+let running   = false;
+let timerRef  = null;
+let pomos     = 0;
+
+const fmt = s => {
+  s = Math.max(0, Math.round(s));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+};
+
+// ── Apply settings to UI ──────────────────────────────────────────────────
+function updateVolLabel() {
+  document.getElementById('vol-label').textContent = document.getElementById('s-volume').value + '%';
+}
+
+function applySettings() {
+  const strip = document.getElementById('company-strip');
+  strip.textContent    = cfg.company || '';
+  strip.style.display  = cfg.company ? 'block' : 'none';
+
+  document.querySelectorAll('.tab').forEach(t => {
+    t.textContent = cfg.names[t.dataset.mode] || t.dataset.mode;
+  });
+
+  document.getElementById('s-company').value    = cfg.company;
+  document.getElementById('s-name-focus').value = cfg.names.focus;
+  document.getElementById('s-name-short').value = cfg.names.short;
+  document.getElementById('s-name-long').value  = cfg.names.long;
+  document.getElementById('s-time-focus').value = cfg.times.focus;
+  document.getElementById('s-time-short').value = cfg.times.short;
+  document.getElementById('s-time-long').value  = cfg.times.long;
+  document.getElementById('s-volume').value     = Math.round((cfg.volume ?? 0.7) * 100);
+  updateVolLabel();
+}
+
+// ── Render ────────────────────────────────────────────────────────────────
+function setPlayIcon(on) {
+  const ico = document.getElementById('play-icon');
+  if (on) {
+    ico.setAttribute('fill', 'none');
+    ico.innerHTML = '<line x1="6" y1="4" x2="6" y2="20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' +
+                    '<line x1="18" y1="4" x2="18" y2="20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>';
+  } else {
+    ico.setAttribute('fill', 'currentColor');
+    ico.innerHTML = '<polygon points="6 3 20 12 6 21 6 3"/>';
+  }
+}
+
+function render() {
+  const isBreak  = mode !== 'focus';
+  const isUrgent = !isBreak && remaining < 300 && running;
+  const pct      = total > 0 ? remaining / total : 0;
+
+  document.getElementById('digits').textContent      = fmt(remaining);
+  document.getElementById('mini-digits').textContent = fmt(remaining);
+  document.getElementById('mode-label').textContent  = cfg.names[mode] || mode;
+
+  const ring = document.getElementById('ring');
+  ring.style.strokeDashoffset = CIRC * (1 - pct);
+  ring.classList.toggle('brk', isBreak);
+
+  document.getElementById('mini-dot').classList.toggle('brk', isBreak);
+  document.getElementById('shell').classList.toggle('is-urgent', isUrgent);
+
+  const cycle  = pomos % 4;
+  const dotsEl = document.getElementById('dots');
+  dotsEl.innerHTML = Array(4).fill(0).map((_, i) =>
+    '<div class="dot' + (i < cycle ? ' done' : '') + '"></div>'
+  ).join('') + '<span class="pomo-lbl">' + pomos + ' done</span>';
+}
+
+// ── Mode & timer logic ────────────────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  total = remaining = cfg.times[m] * 60;
+  running = false;
+  clearInterval(timerRef);
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.mode === m));
+  setPlayIcon(false);
+  render();
+}
+
+function onComplete() {
+  clearInterval(timerRef);
+  running = false;
+  setPlayIcon(false);
+  playChime(cfg.volume ?? 0.7);
+  if (mode === 'focus') pomos++;
+  const next = mode === 'focus' ? (pomos % 4 === 0 ? 'long' : 'short') : 'focus';
+  setMode(next);
+}
+
+function tick() {
+  remaining = Math.max(0, remaining - 1);
+  render();
+  if (remaining <= 0) onComplete();
+}
+
+function togglePlay() {
+  if (running) {
+    clearInterval(timerRef);
+    running = false;
+    setPlayIcon(false);
+  } else {
+    running = true;
+    setPlayIcon(true);
+    timerRef = setInterval(tick, 1000);
+  }
+}
+
+// ── Button wiring ─────────────────────────────────────────────────────────
+document.getElementById('btn-play').addEventListener('click', togglePlay);
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  clearInterval(timerRef);
+  running = false;
+  remaining = total;
+  setPlayIcon(false);
+  render();
+});
+
+document.getElementById('btn-skip').addEventListener('click', () => {
+  clearInterval(timerRef);
+  running = false;
+  remaining = 0;
+  onComplete();
+});
+
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', e => { e.stopPropagation(); setMode(t.dataset.mode); });
+});
+
+document.getElementById('btn-min').addEventListener('click', e => {
+  e.stopPropagation();
+  document.getElementById('shell').classList.add('mini');
+  window.api.minimizeToggle();
+});
+
+document.getElementById('btn-expand').addEventListener('click', e => {
+  e.stopPropagation();
+  document.getElementById('shell').classList.remove('mini');
+  window.api.minimizeToggle();
+});
+
+document.getElementById('btn-close').addEventListener('click', e => {
+  e.stopPropagation();
+  window.api.closeWindow();
+});
+
+document.getElementById('btn-settings').addEventListener('click', e => {
+  e.stopPropagation();
+  document.getElementById('full-ui').style.display = 'none';
+  document.getElementById('settings-panel').classList.add('visible');
+});
+
+document.getElementById('btn-back').addEventListener('click', e => {
+  e.stopPropagation();
+  document.getElementById('settings-panel').classList.remove('visible');
+  document.getElementById('full-ui').style.display = '';
+});
+
+document.getElementById('s-volume').addEventListener('input', updateVolLabel);
+
+document.getElementById('btn-test-chime').addEventListener('click', e => {
+  e.stopPropagation();
+  playChime(parseInt(document.getElementById('s-volume').value) / 100);
+});
+
+document.getElementById('btn-save').addEventListener('click', () => {
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, parseInt(v) || lo));
+
+  cfg = {
+    company: document.getElementById('s-company').value.trim(),
+    names: {
+      focus: document.getElementById('s-name-focus').value.trim() || 'Focus',
+      short: document.getElementById('s-name-short').value.trim() || 'Short',
+      long:  document.getElementById('s-name-long').value.trim()  || 'Long',
+    },
+    times: {
+      focus: clamp(document.getElementById('s-time-focus').value, 1, 99),
+      short: clamp(document.getElementById('s-time-short').value, 1, 99),
+      long:  clamp(document.getElementById('s-time-long').value,  1, 99),
+    },
+    volume: clamp(document.getElementById('s-volume').value, 0, 100) / 100,
+  };
+
+  saveSettings(cfg);
+  applySettings();
+
+  // Apply new duration to current mode
+  total = remaining = cfg.times[mode] * 60;
+  clearInterval(timerRef);
+  running = false;
+  setPlayIcon(false);
+  render();
+
+  document.getElementById('settings-panel').classList.remove('visible');
+  document.getElementById('full-ui').style.display = '';
+});
+
+// ── Global shortcut (from main process) ───────────────────────────────────
+window.api.onShortcut(() => togglePlay());
+
+// ── Drag ──────────────────────────────────────────────────────────────────
+let dragActive = false;
+
+function startDrag(e) {
+  if (e.button !== 0) return;
+  dragActive = true;
+  window.api.dragStart(e.clientX, e.clientY);
+}
+
+document.getElementById('drag-handle').addEventListener('mousedown', startDrag);
+document.getElementById('mini-bar').addEventListener('mousedown', startDrag);
+document.getElementById('settings-drag').addEventListener('mousedown', startDrag);
+
+window.addEventListener('mousemove', () => { if (dragActive) window.api.dragMove(); });
+window.addEventListener('mouseup',   () => { dragActive = false; });
+
+// ── Init ──────────────────────────────────────────────────────────────────
+applySettings();
+render();
+</script>
+</body>
+</html>

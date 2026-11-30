@@ -1,0 +1,12 @@
+{
+  "name": "focus-float",
+  "version": "1.0.0",
+  "description": "Always-on-top floating Pomodoro timer for presentations",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "electron": "^30.0.0"
+  }
+}
